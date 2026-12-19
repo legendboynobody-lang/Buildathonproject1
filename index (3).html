@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WEALTHWISE – Your money. Your choices. Your future.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1f1e">
+<style>
+:root{--bg:#1d1f1e;--panel:#262928;--line:#3a3f3d;--ink:#ecebe4;--mute:#a4a89f;--g:#8fb996;--gd:#5f8a68;--warn:#d9b26f;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));padding-top:env(safe-area-inset-top,0px)}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1,h2,h3{margin:0 0 8px;font-weight:600;line-height:1.25}
+h1{font-family:Georgia,"Iowan Old Style",serif;font-size:1.6rem;font-weight:400}
+h2{font-size:1.1rem}h3{font-size:1rem}
+p{margin:0 0 10px}.mute{color:var(--mute);font-size:.9rem}
+.big{font-family:Georgia,"Iowan Old Style",serif;font-size:2.6rem;line-height:1.1;letter-spacing:-.01em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sb{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#161817;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 2px 8px;font:inherit;font-size:.72rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border-top:3px solid transparent}
+nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--g);border-top-color:var(--g)}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+.btn{background:var(--gd);border:1px solid var(--gd);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;min-height:42px}
+.btn.ghost{background:none;border-color:var(--line);color:var(--ink)}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:.85rem}
+.btn.danger{border-color:#a56a6a;color:#e3b4b4;background:none}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#1a1c1b;border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:42px}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--g)}
+.bar{height:8px;background:#1a1c1b;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--g)}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.pos{color:var(--g)}.neg{color:var(--ink)}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{border-color:var(--g);background:#2c3a30;color:var(--g)}
+.chip[aria-pressed=true]::before{content:"✓ "}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(480px,94vw);padding:16px;max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.err{color:#e8b4a0;font-size:.9rem;margin-top:8px}
+.path{border-left:3px solid var(--line);padding-left:12px}
+.path.best{border-left-color:var(--g)}
+.tag{font-size:.78rem;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--mute)}
+.note{border:1px dashed var(--line);border-radius:var(--r);padding:10px;color:var(--mute);font-size:.85rem;margin-bottom:12px}
+svg.chart{width:100%;height:auto;background:#1a1c1b;border:1px solid var(--line);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<nav id="nav" aria-label="Main"></nav>
+<dialog id="dlg"><form id="frm"><h2 id="dt"></h2><div id="db"></div><div class="err" id="de" role="alert"></div><div class="row" style="margin-top:14px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="dc">Cancel</button></div></form></dialog>
+
+<script>
+"use strict";
+/* ---------- constants ---------- */
+const CATS={pocket:"Pocket money",food:"Food and snacks",travel:"Travel",books:"Books and education",fun:"Entertainment",shopping:"Shopping",gifts:"Gifts",other:"Other"};
+const PRI={learning:"Learning",experiences:"Experiences",independence:"Independence",creativity:"Creativity",helping:"Helping others",sustainability:"Sustainability",goals:"Personal goals"};
+const TABS=[["home","Home","M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],["activity","Activity","M4 6h16M4 12h16M4 18h10"],["goals","Goals","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"],["ripple","Ripple","M3 12c3-6 6 6 9 0s6 6 9 0"],["compass","Compass","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15 9l-2 5-4 1 2-5z"],["lab","Lab","M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"]];
+const DEF=()=>({v:1,txns:[],goals:[],prefs:{priorities:[],currency:"INR"},assume:{expectedWeeklyIncome:200,expectedWeeklySaving:50}});
+
+/* ---------- storage (IndexedDB, memory fallback) ---------- */
+let S=DEF(),db=null,storageOK=true;
+const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open("wealthwise",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+async function load(){try{db=await idb();const v=await new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(v)S=clean(v)||DEF()}catch(e){storageOK=false}}
+function save(){if(!db)return;try{db.transaction("kv","readwrite").objectStore("kv").put(JSON.parse(JSON.stringify(S)),"state")}catch(e){storageOK=false}}
+const uid=p=>p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function clean(o){ // validate imported / loaded data
+  if(!o||typeof o!=="object"||!Array.isArray(o.txns)||!Array.isArray(o.goals))return null;
+  const d=DEF(),num=x=>typeof x==="number"&&isFinite(x)&&x>=0;
+  o.txns.forEach(t=>{if(t&&(t.type==="income"||t.type==="expense")&&num(t.amount)&&t.amount>0&&/^\d{4}-\d\d-\d\d$/.test(t.date))d.txns.push({id:String(t.id||uid("txn")).slice(0,40),date:t.date,type:t.type,category:CATS[t.category]?t.category:"other",amount:t.amount,note:String(t.note||"").slice(0,120),purpose:PRI[t.purpose]?t.purpose:""})});
+  o.goals.forEach(g=>{if(g&&num(g.targetAmount)&&g.targetAmount>0&&String(g.name||"").trim())d.goals.push({id:String(g.id||uid("goal")).slice(0,40),name:String(g.name).slice(0,60),targetAmount:g.targetAmount,savedAmount:num(g.savedAmount)?g.savedAmount:0,targetDate:/^\d{4}-\d\d-\d\d$/.test(g.targetDate)?g.targetDate:""})});
+  if(o.prefs&&Array.isArray(o.prefs.priorities))d.prefs.priorities=o.prefs.priorities.filter(p=>PRI[p]);
+  if(o.assume){["expectedWeeklyIncome","expectedWeeklySaving"].forEach(k=>{if(num(o.assume[k]))d.assume[k]=o.assume[k]})}
+  return d}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtD=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const addWeeks=w=>{const d=new Date();d.setDate(d.getDate()+Math.ceil(w)*7);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const inc=()=>sum(S.txns.filter(t=>t.type==="income").map(t=>t.amount));
+const exp=()=>sum(S.txns.filter(t=>t.type==="expense").map(t=>t.amount));
+const bal=()=>inc()-exp();
+const saved=()=>sum(S.goals.map(g=>g.savedAmount));
+const free=()=>bal()-saved();
+const pct=(a,b)=>b>0?Math.min(100,a/b*100):0;
+const monthKey=()=>today().slice(0,7);
+const bar=p=>`<div class="bar" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+const weeksTo=(rem,w)=>w>0?(rem<=0?0:rem/w):null;
+const opts=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===sel?" selected":""}>${esc(v)}</option>`).join("");
+
+/* ---------- dialog ---------- */
+let onSub=null;
+function openForm(title,html,fn){$("#dt").textContent=title;$("#db").innerHTML=html;$("#de").textContent="";onSub=fn;$("#dlg").showModal();const f=$("#db").querySelector("input,select");f&&f.focus()}
+$("#frm").addEventListener("submit",e=>{e.preventDefault();const r=onSub&&onSub(new FormData($("#frm")));if(r){$("#de").textContent=r}else{$("#dlg").close();render()}});
+$("#dc").onclick=()=>$("#dlg").close();
+const amt=(v)=>{const n=parseFloat(v);return isFinite(n)&&n>0&&n<=10000000?Math.round(n*100)/100:null};
+
+/* ---------- nav / router ---------- */
+let tab="home";
+$("#nav").innerHTML=TABS.map(([k,l,p])=>`<button data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${l}</button>`).join("");
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;render();scrollTo(0,0)}};
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.dataset.t===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  $("#app").innerHTML=({home,activity,goals,ripple,compass,lab})[tab]();
+  if(tab==="ripple")ripBind();
+  save()}
+
+/* ---------- HOME ---------- */
+function home(){
+  const e=S.txns.filter(t=>t.type==="expense"),te=exp(),by={};
+  e.forEach(t=>by[t.category]=(by[t.category]||0)+t.amount);
+  const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const recent=[...S.txns].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  const top=rows[0];
+  const insight=!S.txns.length?"Add your first transaction to see insights here.":top?`Most of your spending so far (${Math.round(top[1]/te*100)}%) is on ${CATS[top[0]].toLowerCase()}.`:"No expenses recorded yet.";
+  return `<h1>Hi, welcome back</h1><p class="mute">Your money. Your choices. Your future.</p>
+  ${!storageOK?`<div class="note">Browser storage is unavailable here, so data will be lost when you close this page. Use Export to keep a copy.</div>`:""}
+  <section class="card" aria-label="Balance"><div class="mute">Available balance</div><div class="big">${inr(bal())}</div>
+  <div class="grid2" style="margin-top:12px"><div><div class="mute">Income</div><b class="pos">+ ${inr(inc())}</b></div><div><div class="mute">Expenses</div><b>− ${inr(te)}</b></div></div>
+  <p class="mute" style="margin:10px 0 0">Set aside in goals: ${inr(saved())} · Free to spend: ${inr(free())}</p></section>
+  <div class="row" style="margin-bottom:12px"><button class="btn" onclick="txForm()">Add transaction</button><button class="btn ghost" onclick="tab='ripple';render()">Try the Ripple Engine</button></div>
+  <section class="card"><h2>Insight</h2><p style="margin:0">${insight}</p></section>
+  <section class="card"><h2>Spending breakdown</h2>${rows.length?rows.map(([k,v])=>`<div style="margin:8px 0"><div class="row sb"><span>${CATS[k]}</span><span>${inr(v)} · ${Math.round(v/te*100)}%</span></div>${bar(v/te*100)}</div>`).join(""):`<p class="mute">No expenses yet.</p>`}</section>
+  <section class="card"><h2>Savings goals</h2>${S.goals.length?S.goals.slice(0,3).map(g=>`<div style="margin:8px 0"><div class="row sb"><span>${esc(g.name)}</span><span>${Math.round(pct(g.savedAmount,g.targetAmount))}%</span></div>${bar(pct(g.savedAmount,g.targetAmount))}</div>`).join(""):`<p class="mute">No goals yet. Create one in Goals.</p>`}</section>
+  <section class="card"><h2>Recent</h2>${recent.length?recent.map(txRow).join(""):`<p class="mute">Nothing recorded yet.</p>`}</section>
+  <section class="card"><h2>Your data</h2><p class="mute">Everything stays on this device. Clearing browser data erases it, so export a backup now and then.</p>
+  <div class="row"><button class="btn ghost sm" onclick="exportData()">Export JSON</button><button class="btn ghost sm" onclick="$('#imp').click()">Restore from file</button><button class="btn ghost sm" onclick="sample()">Load sample data</button></div>
+  <input type="file" id="imp" accept="application/json,.json" hidden onchange="importData(this)"></section>`}
+function txRow(t){return `<div class="tx"><div><div>${esc(t.note||CATS[t.category])}</div><div class="mute">${fmtD(t.date)} · ${CATS[t.category]}${t.purpose?` · <span class="tag">${PRI[t.purpose]}</span>`:""}</div></div><b class="${t.type==="income"?"pos":"neg"}">${t.type==="income"?"+":"−"} ${inr(t.amount)}</b></div>`}
+
+/* ---------- ACTIVITY ---------- */
+const F={q:"",cat:"",from:"",to:""};
+function activity(){
+  let l=S.txns.filter(t=>(!F.cat||t.category===F.cat)&&(!F.from||t.date>=F.from)&&(!F.to||t.date<=F.to)&&(!F.q||(t.note+" "+CATS[t.category]).toLowerCase().includes(F.q.toLowerCase())));
+  l.sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="row sb"><h1>Activity</h1><button class="btn" onclick="txForm()">Add</button></div>
+  <div class="card"><label for="fq">Search notes</label><input id="fq" value="${esc(F.q)}" oninput="F.q=this.value;keep('fq')">
+  <div class="grid3"><div><label for="fc">Category</label><select id="fc" onchange="F.cat=this.value;render()"><option value="">All</option>${opts(CATS,F.cat)}</select></div>
+  <div><label for="ff">From</label><input type="date" id="ff" value="${F.from}" onchange="F.from=this.value;render()"></div>
+  <div><label for="ft">To</label><input type="date" id="ft" value="${F.to}" onchange="F.to=this.value;render()"></div></div></div>
+  <div class="card">${l.length?l.map(t=>`<div>${txRow(t)}<div class="row" style="margin:-4px 0 8px"><button class="btn ghost sm" onclick="txForm('${t.id}')">Edit</button><button class="btn danger sm" onclick="delTx('${t.id}')">Delete</button></div></div>`).join(""):`<p class="mute">${S.txns.length?"No transactions match these filters.":"No transactions yet. Tap Add to record pocket money or a purchase."}</p>`}</div>`}
+function keep(id){render();const e=$("#"+id);e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+function txForm(id){
+  const t=S.txns.find(x=>x.id===id)||{type:"expense",category:"food",date:today(),amount:"",note:"",purpose:""};
+  openForm(id?"Edit transaction":"Add transaction",`
+  <label>Type</label><select name="type"><option value="expense"${t.type==="expense"?" selected":""}>Expense</option><option value="income"${t.type==="income"?" selected":""}>Income</option></select>
+  <label>Amount (₹)</label><input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" value="${t.amount}" required>
+  <label>Category</label><select name="category">${opts(CATS,t.category)}</select>
+  <label>Date</label><input name="date" type="date" value="${t.date}" required>
+  <label>Note (optional)</label><input name="note" maxlength="120" value="${esc(t.note)}">
+  <label>What matters here? (optional)</label><select name="purpose"><option value="">Not tagged</option>${opts(PRI,t.purpose)}</select>`,
+  f=>{const a=amt(f.get("amount")),d=f.get("date");
+    if(a===null)return "Enter an amount greater than 0.";
+    if(!/^\d{4}-\d\d-\d\d$/.test(d))return "Choose a valid date.";
+    const o={id:id||uid("txn"),date:d,type:f.get("type"),category:f.get("category"),amount:a,note:f.get("note").trim().slice(0,120),purpose:f.get("purpose")};
+    if(id)S.txns[S.txns.findIndex(x=>x.id===id)]=o;else S.txns.push(o)})}
+function delTx(id){if(confirm("Delete this transaction?")){S.txns=S.txns.filter(t=>t.id!==id);render()}}
+
+/* ---------- GOALS + FUTURE ME ---------- */
+function goals(){
+  const w=S.assume.expectedWeeklySaving;
+  return `<div class="row sb"><h1>Goals</h1><button class="btn" onclick="goalForm()">New goal</button></div>
+  ${S.goals.length?S.goals.map(g=>{const rem=Math.max(0,g.targetAmount-g.savedAmount),wk=weeksTo(rem,w);
+  return `<section class="card"><div class="row sb"><h2>${esc(g.name)}</h2><span class="mute">${Math.round(pct(g.savedAmount,g.targetAmount))}%</span></div>${bar(pct(g.savedAmount,g.targetAmount))}
+  <p class="mute" style="margin-top:8px">Saved ${inr(g.savedAmount)} of ${inr(g.targetAmount)} · Remaining ${inr(rem)}<br>Target date: ${g.targetDate?fmtD(g.targetDate):"none set"}<br>Estimated completion: ${rem<=0?"reached":wk===null?"set a weekly saving below to estimate":addWeeks(wk)+` (at ${inr(w)}/week)`}</p>
+  <div class="row"><button class="btn sm" onclick="contribute('${g.id}')">Add savings</button><button class="btn ghost sm" onclick="goalForm('${g.id}')">Edit</button><button class="btn danger sm" onclick="delGoal('${g.id}')">Delete</button></div></section>`}).join(""):`<div class="card"><p class="mute">No goals yet. Name something you want and how much it costs.</p></div>`}
+  ${futureMe()}`}
+function goalForm(id){
+  const g=S.goals.find(x=>x.id===id)||{name:"",targetAmount:"",savedAmount:0,targetDate:""};
+  openForm(id?"Edit goal":"New goal",`<label>Goal name</label><input name="name" maxlength="60" value="${esc(g.name)}" required>
+  <label>Target amount (₹)</label><input name="target" type="number" step="0.01" min="1" value="${g.targetAmount}" required>
+  <label>Target date (optional)</label><input name="date" type="date" value="${g.targetDate}">`,
+  f=>{const n=f.get("name").trim(),a=amt(f.get("target"));if(!n)return "Give the goal a name.";if(a===null)return "Enter a target amount greater than 0.";
+    const o={id:id||uid("goal"),name:n,targetAmount:a,savedAmount:g.savedAmount,targetDate:f.get("date")||""};
+    if(id)S.goals[S.goals.findIndex(x=>x.id===id)]=o;else S.goals.push(o)})}
+function contribute(id){const g=S.goals.find(x=>x.id===id);
+  openForm("Add savings to "+g.name,`<p class="mute">Free to spend right now: ${inr(free())}</p><label>Amount (₹)</label><input name="a" type="number" step="0.01" min="0.01" required>`,
+  f=>{const a=amt(f.get("a"));if(a===null)return "Enter an amount greater than 0.";if(a>free())return "That is more than your free balance of "+inr(free())+".";g.savedAmount+=a})}
+function delGoal(id){if(confirm("Delete this goal? Money saved in it returns to your free balance.")){S.goals=S.goals.filter(g=>g.id!==id);render()}}
+
+const FM0=()=>({weekly:null,drop:0,weeks:26,exps:[],hg:null});
+let FM=FM0();
+function futureMe(){
+  const base=S.assume.expectedWeeklySaving,cur=saved(),w=Math.max(0,(FM.weekly??base)-FM.drop),horizon=FM.weeks;
+  const spent=i=>sum(FM.exps.filter(e=>e.week<=i).map(e=>e.amount));
+  const pts=[...Array(horizon+1).keys()].map(i=>Math.max(0,cur+w*i-spent(i)));
+  const totExp=sum(FM.exps.map(e=>e.amount));
+  const W=320,H=140,gl=[...S.goals.map(g=>({name:g.name,t:g.targetAmount,s:g.savedAmount,hyp:false})),...(FM.hg?[{name:FM.hg.name,t:FM.hg.target,s:0,hyp:true}]:[])];
+  const max=Math.max(...pts,1),X=i=>10+i/horizon*(W-20),Y=v=>H-10-v/max*(H-24);
+  const path=pts.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  const lines=gl.map(g=>g.t<=max?`<line x1="10" x2="${W-10}" y1="${Y(g.t)}" y2="${Y(g.t)}" stroke="#d9b26f" stroke-dasharray="4 3"/><text x="12" y="${Y(g.t)-3}" fill="#d9b26f" font-size="9">${esc(g.name)}</text>`:"").join("");
+  const est=gl.map(g=>{const r=g.t-g.s+totExp,x=weeksTo(r,w);return `<li>${esc(g.name)}${g.hyp?' <span class="tag">what-if</span>':""}: ${g.t-g.s<=0?"already reached":x===null?"needs a weekly contribution":addWeeks(x)}</li>`}).join("");
+  return `<section class="card"><h2>Future me</h2><p class="mute">Move the sliders to see where your savings could be.</p>
+  <label for="fw">Weekly saving: ${inr(FM.weekly??base)}</label><input id="fw" type="range" min="0" max="1000" step="10" value="${FM.weekly??base}" oninput="FM.weekly=+this.value;fmKeep('fw')">
+  <label for="fd">If pocket money drops by (per week): ${inr(FM.drop)}</label><input id="fd" type="range" min="0" max="500" step="10" value="${FM.drop}" oninput="FM.drop=+this.value;fmKeep('fd')">
+  <label for="fh">Look ahead: ${horizon} weeks</label><input id="fh" type="range" min="4" max="104" step="4" value="${horizon}" oninput="FM.weeks=+this.value;fmKeep('fh')">
+  <div class="row" style="margin:10px 0"><button class="btn ghost sm" onclick="FM.weekly=(FM.weekly??${base})+50;render()">What if I save ₹50 more a week?</button><button class="btn ghost sm" onclick="fmExpForm()">Add a one-off expense</button><button class="btn ghost sm" onclick="fmGoalForm()">${FM.hg?"Change":"Add"} a what-if goal</button><button class="btn ghost sm" onclick="FM=FM0();render()">Reset</button></div>
+  ${FM.exps.length?`<div style="margin-bottom:10px">${FM.exps.map((e,i)=>`<div class="row sb mute"><span>${esc(e.name)}: ${inr(e.amount)} in week ${e.week}</span><button class="btn ghost sm" aria-label="Remove ${esc(e.name)}" onclick="FM.exps.splice(${i},1);render()">Remove</button></div>`).join("")}</div>`:""}
+  ${FM.hg?`<div class="row sb mute" style="margin-bottom:10px"><span>What-if goal: ${esc(FM.hg.name)}, ${inr(FM.hg.target)}</span><button class="btn ghost sm" onclick="FM.hg=null;render()">Remove</button></div>`:""}
+  <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected savings over ${horizon} weeks, reaching ${inr(pts[horizon])}">${lines}<path d="${path}" fill="none" stroke="#8fb996" stroke-width="2"/></svg>
+  <p style="margin-top:10px"><b>${inr(pts[horizon])}</b> saved after ${horizon} weeks.</p>
+  <ul class="mute" style="padding-left:18px;margin:0 0 8px">${est||"<li>Add a goal to see estimated dates.</li>"}</ul>
+  <div class="note" style="margin:0"><b>Assumptions:</b> starting savings ${inr(cur)}; saving ${inr(w)} every week (${inr(FM.weekly??base)} planned minus ${inr(FM.drop)} drop); ${FM.exps.length?`${inr(totExp)} of one-off expenses paid from savings`:"no one-off expenses"}; ${FM.hg?"what-if goal starts at ₹0 and is not saved to your real goals; ":""}no interest. The line stops at ₹0 and never goes negative. Projections are estimates, not predictions.</div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="assumeForm()">Edit my weekly numbers</button></div></section>`}
+function fmKeep(id){render();const e=$("#"+id);e&&e.focus()}
+function fmExpForm(){openForm("One-off expense (what-if)",`<label>What is it?</label><input name="n" maxlength="40" required><label>Amount (₹)</label><input name="a" type="number" step="0.01" min="0.01" required><label>In which week? (1 to ${FM.weeks})</label><input name="w" type="number" min="1" max="${FM.weeks}" value="1" required>`,
+  f=>{const a=amt(f.get("a")),wk=parseInt(f.get("w"),10),n=f.get("n").trim();if(!n)return "Name the expense.";if(a===null)return "Enter an amount greater than 0.";if(!(wk>=1&&wk<=FM.weeks))return "Pick a week between 1 and "+FM.weeks+".";FM.exps.push({name:n.slice(0,40),amount:a,week:wk})})}
+function fmGoalForm(){openForm("What-if goal",`<p class="mute">Test another goal without adding it to your real ones.</p><label>Goal name</label><input name="n" maxlength="40" value="${esc(FM.hg?FM.hg.name:"")}" required><label>Target amount (₹)</label><input name="a" type="number" step="0.01" min="1" value="${FM.hg?FM.hg.target:""}" required>`,
+  f=>{const a=amt(f.get("a")),n=f.get("n").trim();if(!n)return "Name the goal.";if(a===null)return "Enter a target greater than 0.";FM.hg={name:n.slice(0,40),target:a}})}
+function assumeForm(){openForm("Weekly numbers",`<label>Expected weekly income (₹)</label><input name="i" type="number" min="0" value="${S.assume.expectedWeeklyIncome}"><label>Planned weekly saving (₹)</label><input name="s" type="number" min="0" value="${S.assume.expectedWeeklySaving}">`,
+  f=>{const i=parseFloat(f.get("i")),s=parseFloat(f.get("s"));if(!(i>=0)||!(s>=0))return "Enter numbers of 0 or more.";S.assume.expectedWeeklyIncome=i;S.assume.expectedWeeklySaving=s;FM.weekly=null})}
+
+/* ---------- RIPPLE ENGINE (simulation state is separate from S) ---------- */
+let R={name:"New headphones",amount:1200,part:50,goal:"",weekly:50};
+function ripple(){
+  const gs=S.goals;if(R.goal&&!gs.find(g=>g.id===R.goal))R.goal="";
+  return `<h1>Ripple Engine</h1><p class="mute">Try a decision before you make it. Nothing here changes your real records.</p>
+  <section class="card"><label for="rn">What are you thinking of buying?</label><input id="rn" value="${esc(R.name)}">
+  <label for="ra">Amount: <span id="rav">${inr(R.amount)}</span></label><input id="ra" type="range" min="50" max="10000" step="50" value="${R.amount}">
+  <label for="rg">Compare against goal</label><select id="rg"><option value="">No goal</option>${gs.map(g=>`<option value="${g.id}"${g.id===R.goal?" selected":""}>${esc(g.name)}</option>`).join("")}</select>
+  <label for="rw">Weekly saving you could manage (₹)</label><input id="rw" type="number" min="0" value="${R.weekly}">
+  <label for="rp">Path B: spend <span id="rpv">${R.part}</span>% and save the rest</label><input id="rp" type="range" min="10" max="90" step="5" value="${R.part}">
+  <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="rr">Reset simulation</button></div></section>
+  <div id="rout"></div>`}
+function ripBind(){
+  const upd=()=>{R.name=$("#rn").value.slice(0,40);R.amount=+$("#ra").value;R.part=+$("#rp").value;R.goal=$("#rg").value;R.weekly=Math.max(0,parseFloat($("#rw").value)||0);
+    $("#rav").textContent=inr(R.amount);$("#rpv").textContent=R.part;ripOut()};
+  ["rn","ra","rp","rg","rw"].forEach(i=>$("#"+i).addEventListener("input",upd));
+  $("#rr").onclick=()=>{R={name:"New headphones",amount:1200,part:50,goal:"",weekly:50};render()};
+  ripOut()}
+function ripOut(){
+  const start=free(),g=S.goals.find(x=>x.id===R.goal),A=R.amount;
+  const paths=[["A","Spend it all now",A,0],["B",`Spend ${R.part}%, save ${100-R.part}%`,A*R.part/100,A*(100-R.part)/100],["C","Save the whole amount",0,A]];
+  $("#rout").innerHTML=(start<=0?`<div class="note">Your free balance is ${inr(start)}, so spending paths would go below zero. Add income in Activity to make this realistic.</div>`:"")+
+  `<p class="mute">Same starting point for every path: ${inr(start)} free to spend. Idea: ${esc(R.name)} at ${inr(A)}.</p>`+
+  paths.map(([k,l,sp,sv],i)=>{const rem=start-sp-sv;
+    let gl="";if(g){const ns=g.savedAmount+sv,r=Math.max(0,g.targetAmount-ns),wk=weeksTo(r,R.weekly);
+      gl=`<br>Goal "${esc(g.name)}": ${Math.round(pct(ns,g.targetAmount))}% (${inr(ns)} of ${inr(g.targetAmount)})<br>Estimated completion: ${r<=0?"reached":wk===null?"add a weekly saving to estimate":addWeeks(wk)}`}
+    return `<section class="card path${k==="C"&&g?" best":""}"><h3>Path ${k}: ${l}</h3><p class="mute" style="margin:0">Spent: ${inr(sp)} · Saved: ${inr(sv)}<br>Money remaining: <b style="color:var(--ink)">${inr(rem)}</b>${rem<0?" (below zero)":""}${gl}</p></section>`}).join("")+
+  `<p class="mute">Every path is a valid choice. The point is to see what each one trades away.</p>`}
+
+/* ---------- COMPASS ---------- */
+function compass(){
+  const P=S.prefs.priorities,m=monthKey(),ex=S.txns.filter(t=>t.type==="expense"&&t.date.startsWith(m));
+  const tot={};ex.forEach(t=>{if(t.purpose)tot[t.purpose]=(tot[t.purpose]||0)+t.amount});
+  const untag=ex.filter(t=>!t.purpose).length,tagged=sum(Object.values(tot));
+  const ins=Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`You allocated ${inr(v)} toward ${PRI[k].toLowerCase()} this month${P.includes(k)?", one of the priorities you chose":""}.`);
+  P.forEach(k=>{if(!tot[k])ins.push(`Nothing tagged to ${PRI[k].toLowerCase()} this month yet. That is fine; tagging is optional.`)});
+  return `<h1>Values Compass</h1><p class="mute">Choose what matters to you. Compass only describes your spending; it never scores it.</p>
+  <section class="card"><h2>My priorities</h2><div class="row">${Object.entries(PRI).map(([k,v])=>`<button class="chip" aria-pressed="${P.includes(k)}" onclick="togP('${k}')">${v}</button>`).join("")}</div></section>
+  <section class="card"><h2>This month</h2>${Object.keys(tot).length?Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row sb"><span>${PRI[k]}</span><span>${inr(v)} · ${Math.round(v/tagged*100)}% of tagged</span></div>${bar(v/tagged*100)}</div>`).join(""):`<p class="mute">No tagged expenses this month. You can tag a transaction with "What matters here?" when you add or edit it.</p>`}
+  ${untag?`<p class="mute">${untag} expense${untag>1?"s":""} this month ${untag>1?"are":"is"} untagged.</p>`:""}</section>
+  <section class="card"><h2>Reflections</h2>${ins.length?`<ul style="padding-left:18px;margin:0">${ins.map(i=>`<li>${i}</li>`).join("")}</ul>`:`<p class="mute">Reflections appear once you tag some spending.</p>`}</section>`}
+function togP(k){const P=S.prefs.priorities,i=P.indexOf(k);i<0?P.push(k):P.splice(i,1);render()}
+
+/* ---------- FINANCIAL LAB ---------- */
+const LAB=[
+ {t:"The unexpected expense",d:"You have ₹500 saved for a game. Your phone screen cracks and repair costs ₹400. What do you do?",c:[["Pay for the repair from your savings","You protect something you use daily, but your game fund drops to ₹100. An emergency fund would have let you keep both goals separate."],["Wait and use the cracked phone","You keep your ₹500, but the crack may worsen and cost more later. Delaying can raise the price of a problem."],["Ask for help paying half","You share the cost and keep ₹300. Asking is a valid option; it trades some independence for flexibility."]]},
+ {t:"Limited pocket-money challenge",d:"You get ₹600 for the month. Fixed: ₹200 for travel. A friend invites you to a ₹250 outing and you also want a ₹300 book.",c:[["Do the outing, skip the book","₹450 spent, ₹150 left. You choose experience now; the book can wait for next month."],["Buy the book, skip the outing","₹500 spent, ₹100 left. You choose learning; the outing is a one-time chance you give up."],["Pick a cheaper outing and save the rest","Perhaps ₹100 outing + ₹300 book = ₹600 total, zero left. Cheaper options often let you keep both, with no buffer."]]},
+ {t:"Needs versus wants",d:"Sort this: lunch at school, a new game skin, a notebook for class, a trending sneaker. Which do you cover first with ₹500?",c:[["Lunch and notebook first","Needs covered, ₹ left over for a want. The line between need and want is personal, but covering essentials first removes stress."],["The sneaker first","You get the item you want most, but may run short for essentials. Fine if you know a source covers them."],["Split: essentials, then one want","A middle path. Setting a small want budget lets you enjoy spending without guilt."]]},
+ {t:"Opportunity cost",d:"You have ₹300. You could spend it on snacks this week or put it toward a ₹1,500 goal.",c:[["Snacks","You enjoy it now. The cost is that the goal is ₹300 further away, which at ₹50/week is 6 weeks."],["Goal","The goal is 20% closer. The cost is the snacks you gave up. Opportunity cost is whatever you gave up for your choice."],["₹100 snacks, ₹200 goal","You get a treat and still move forward 13%. Splitting is common when both things matter."]]},
+ {t:"Planning for multiple goals",d:"You save ₹100 a week. Goal 1: ₹400 shoes. Goal 2: ₹800 trip. Which order?",c:[["Shoes first, then trip","Shoes in 4 weeks, trip in 12 weeks total. Small wins first keep motivation up."],["Trip first, then shoes","Trip in 8 weeks, shoes at 12. Better if the trip has a deadline."],["Split ₹50 each","Shoes in 8 weeks, trip in 12. Both progress, but nothing finishes early."]]}];
+let labState={};
+function lab(){return `<h1>Financial Lab</h1><p class="mute">Short scenarios. Pick a choice and see what follows. There are no wrong answers, only trade-offs.</p>`+LAB.map((s,i)=>`<section class="card"><h2>${s.t}</h2><p>${s.d}</p><div style="display:grid;gap:8px">${s.c.map((c,j)=>`<button class="chip" style="text-align:left;border-radius:8px" aria-pressed="${labState[i]===j}" onclick="labState[${i}]=${j};render()">${c[0]}</button>`).join("")}</div>${labState[i]!==undefined?`<div class="note" style="margin:12px 0 0;color:var(--ink)">${s.c[labState[i]][1]}</div>`:""}</section>`).join("")}
+
+/* ---------- data tools ---------- */
+function exportData(){const b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="wealthwise-backup-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(inp){const f=inp.files[0];if(!f)return;if(f.size>2e6){alert("That file is too large to be a WEALTHWISE backup.");return}
+  const r=new FileReader();r.onload=()=>{try{const d=clean(JSON.parse(r.result));if(!d)throw 0;if(confirm("Replace your current data with this backup?")){S=d;render()}}catch(e){alert("This file is not a valid WEALTHWISE backup.")}};r.readAsText(f);inp.value=""}
+function sample(){if(S.txns.length&&!confirm("Add sample data to your existing records?"))return;
+  const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+  [["income","pocket",2000,"Monthly pocket money","",9],["expense","food",120,"Canteen lunch","independence",7],["expense","books",350,"Maths workbook","learning",6],["expense","fun",250,"Movie with friends","experiences",4],["expense","travel",100,"Bus pass","",3],["expense","shopping",300,"Notebook set and pens","creativity",1]].forEach(([ty,c,a,n,p,o])=>S.txns.push({id:uid("txn"),date:d(o),type:ty,category:c,amount:a,note:n,purpose:p}));
+  if(!S.goals.length)S.goals.push({id:uid("goal"),name:"Headphones",targetAmount:1500,savedAmount:400,targetDate:""});
+  S.prefs.priorities=["learning","experiences"];render()}
+
+load().then(render);
+</script>
+</body>
+</html>
